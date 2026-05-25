@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Portfolio Spark</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; }
+  .glass-card { background-color: #18181b; border: 1px solid #3f3f46; }
+  .big-number { font-size: 2.1rem; line-height: 1; font-weight: 700; }
+  .tab-active { background-color: #27251f; border-bottom: 3px solid #eab308; }
+  .focusable { transition: transform 0.1s; }
+  .focusable:focus { outline: 3px solid #eab308; outline-offset: 2px; transform: scale(1.02); }
+  .section { display: none; }
+  .section.active { display: block; }
+</style>
+</head>
+<body class="bg-zinc-950 text-white max-w-[600px] mx-auto p-4">
+
+  <!-- Header -->
+  <div class="flex justify-between items-center mb-4">
+    <div>
+      <h1 class="text-3xl font-bold tracking-tighter">Portfolio Spark</h1>
+      <p class="text-yellow-400 text-xs">Stocks • Crypto • Options • Combined</p>
+    </div>
+    <button onclick="refreshPrices()" 
+            class="px-4 py-2 bg-yellow-500 text-black text-sm font-bold rounded-2xl focusable">
+      REFRESH
+    </button>
+  </div>
+
+  <!-- Tabs -->
+  <div class="flex gap-1 mb-4 bg-zinc-900 p-1 rounded-2xl text-sm">
+    <button onclick="switchTab(0)" class="tab-btn flex-1 py-3 rounded-xl tab-active focusable" data-tab="0">Overview</button>
+    <button onclick="switchTab(1)" class="tab-btn flex-1 py-3 rounded-xl focusable" data-tab="1">Add / Edit</button>
+    <button onclick="switchTab(2)" class="tab-btn flex-1 py-3 rounded-xl focusable" data-tab="2">Breakdown</button>
+    <button onclick="switchTab(3)" class="tab-btn flex-1 py-3 rounded-xl focusable" data-tab="3">Chart</button>
+  </div>
+
+  <!-- OVERVIEW TAB -->
+  <div id="tab-0" class="section active">
+    <div class="glass-card rounded-3xl p-5 mb-4">
+      <div class="text-xs text-zinc-400">TOTAL PORTFOLIO VALUE</div>
+      <div id="totalValue" class="big-number text-white">$0.00</div>
+      
+      <div class="mt-4">
+        <div class="text-xs text-zinc-400">TODAY'S CHANGE (ALL ASSETS)</div>
+        <div id="todayChange" class="text-2xl font-semibold">$0.00</div>
+        <div id="todayChangePct" class="text-sm"></div>
+      </div>
+    </div>
+
+    <div class="mb-2 flex justify-between items-center px-1">
+      <div class="text-sm font-medium">All Holdings</div>
+      <div id="holdingCount" class="text-xs text-zinc-400"></div>
+    </div>
+    <div id="holdingsList" class="space-y-2"></div>
+  </div>
+
+  <!-- ADD / EDIT TAB -->
+  <div id="tab-1" class="section">
+    <div class="glass-card rounded-3xl p-5 mb-4">
+      <h3 class="font-semibold mb-3">Add New Position</h3>
+      
+      <div class="space-y-3">
+        <div>
+          <label class="text-xs text-zinc-400">Type</label>
+          <select id="newType" class="w-full bg-zinc-900 border border-zinc-700 rounded-2xl p-3 text-lg focusable">
+            <option value="Stock">Stock</option>
+            <option value="Crypto">Crypto</option>
+            <option value="Options">Options</option>
+          </select>
+        </div>
+        
+        <div>
+          <label class="text-xs text-zinc-400">Ticker / Symbol</label>
+          <input id="newTicker" type="text" placeholder="GME or BTC-USD" class="w-full bg-zinc-900 border border-zinc-700 rounded-2xl p-3 text-lg uppercase focusable">
+        </div>
+        
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs text-zinc-400">Quantity / Shares</label>
+            <input id="newShares" type="number" step="0.01" placeholder="50" class="w-full bg-zinc-900 border border-zinc-700 rounded-2xl p-3 text-lg focusable">
+          </div>
+          <div>
+            <label class="text-xs text-zinc-400">Avg Cost</label>
+            <input id="newAvgCost" type="number" step="0.01" placeholder="24.50" class="w-full bg-zinc-900 border border-zinc-700 rounded-2xl p-3 text-lg focusable">
+          </div>
+        </div>
+        
+        <button onclick="addHolding()" 
+                class="w-full py-4 bg-yellow-500 text-black font-bold rounded-2xl text-lg focusable">
+          ADD POSITION
+        </button>
+      </div>
+    </div>
+
+    <div id="manageList" class="space-y-2"></div>
+  </div>
+
+  <!-- BREAKDOWN TAB -->
+  <div id="tab-2" class="section">
+    <div class="space-y-3">
+      <!-- Stocks -->
+      <div class="glass-card rounded-3xl p-4">
+        <div class="flex justify-between">
+          <div>
+            <div class="font-semibold">Stocks</div>
+            <div id="stocksValue" class="text-2xl font-bold">$0.00</div>
+          </div>
+          <div class="text-right">
+            <div id="stocksChange" class="font-medium"></div>
+            <div id="stocksChangePct" class="text-xs"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Crypto -->
+      <div class="glass-card rounded-3xl p-4">
+        <div class="flex justify-between">
+          <div>
+            <div class="font-semibold">Crypto</div>
+            <div id="cryptoValue" class="text-2xl font-bold">$0.00</div>
+          </div>
+          <div class="text-right">
+            <div id="cryptoChange" class="font-medium"></div>
+            <div id="cryptoChangePct" class="text-xs"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Options -->
+      <div class="glass-card rounded-3xl p-4">
+        <div class="flex justify-between">
+          <div>
+            <div class="font-semibold">Options</div>
+            <div id="optionsValue" class="text-2xl font-bold">$0.00</div>
+          </div>
+          <div class="text-right">
+            <div id="optionsChange" class="font-medium"></div>
+            <div id="optionsChangePct" class="text-xs"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="mt-4 text-center text-xs text-zinc-500">
+      All values are combined in the Overview total
+    </div>
+  </div>
+
+  <!-- CHART TAB -->
+  <div id="tab-3" class="section">
+    <div class="glass-card rounded-3xl p-5">
+      <h3 class="font-semibold mb-4">Portfolio Allocation</h3>
+      <div class="flex justify-center">
+        <canvas id="allocationChart" width="280" height="280"></canvas>
+      </div>
+    </div>
+  </div>
+
+<script>
+// ==================== DATA ====================
+let holdings = JSON.parse(localStorage.getItem('portfolioSparkHoldings') || '[]');
+let liveData = {};
+
+function saveHoldings() {
+  localStorage.setItem('portfolioSparkHoldings', JSON.stringify(holdings));
+}
+
+// ==================== PRICE FETCHING ====================
+async function fetchTickerData(ticker) {
+  try {
+    const url = `https://query1.finance.yahoo.com/v8/finance/chart/${ticker.toUpperCase()}?interval=1d&range=1d`;
+    const res = await fetch(url);
+    const json = await res.json();
+    const meta = json.chart.result[0].meta;
+    const price = meta.regularMarketPrice;
+    const prevClose = meta.previousClose || meta.chartPreviousClose || price;
+    const change = price - prevClose;
+    const changePct = prevClose ? (change / prevClose) * 100 : 0;
+    return { price, prevClose, change, changePct };
+  } catch (e) {
+    return { price: null, prevClose: null, change: 0, changePct: 0, error: true };
+  }
+}
+
+async function refreshPrices() {
+  if (holdings.length === 0) return;
+  liveData = {};
+  for (let h of holdings) {
+    liveData[h.ticker] = await fetchTickerData(h.ticker);
+    await new Promise(r => setTimeout(r, 150));
+  }
+  renderOverview();
+  renderManageList();
+  renderBreakdown();
+  renderChart();
+}
+
+// ==================== CALCULATIONS ====================
+function calculatePortfolio() {
+  let totalValue = 0, totalPrevValue = 0, totalDailyChange = 0;
+
+  holdings.forEach(h => {
+    const data = liveData[h.ticker] || { price: h.avgCost, prevClose: h.avgCost };
+    const currentValue = h.shares * (data.price || h.avgCost);
+    const prevValue = h.shares * (data.prevClose || h.avgCost);
+    totalValue += currentValue;
+    totalPrevValue += prevValue;
+    totalDailyChange += (currentValue - prevValue);
+  });
+
+  const totalChangePct = totalPrevValue > 0 ? (totalDailyChange / totalPrevValue) * 100 : 0;
+  return { totalValue, totalDailyChange, totalChangePct };
+}
+
+function calculateByType(type) {
+  let value = 0, prevValue = 0, dailyChange = 0;
+
+  holdings.filter(h => h.type === type).forEach(h => {
+    const data = liveData[h.ticker] || { price: h.avgCost, prevClose: h.avgCost };
+    const currentValue = h.shares * (data.price || h.avgCost);
+    const pValue = h.shares * (data.prevClose || h.avgCost);
+    value += currentValue;
+    prevValue += pValue;
+    dailyChange += (currentValue - pValue);
+  });
+
+  const changePct = prevValue > 0 ? (dailyChange / prevValue) * 100 : 0;
+  return { value, dailyChange, changePct };
+}
+
+// ==================== RENDER ====================
+function renderOverview() {
+  const { totalValue, totalDailyChange, totalChangePct } = calculatePortfolio();
+  
+  document.getElementById('totalValue').innerText = '$' + totalValue.toFixed(2);
+  
+  const changeEl = document.getElementById('todayChange');
+  const pctEl = document.getElementById('todayChangePct');
+  
+  changeEl.innerText = (totalDailyChange >= 0 ? '+' : '') + '$' + totalDailyChange.toFixed(2);
+  changeEl.className = totalDailyChange >= 0 ? 'text-2xl font-semibold text-emerald-400' : 'text-2xl font-semibold text-red-400';
+  pctEl.innerText = (totalChangePct >= 0 ? '+' : '') + totalChangePct.toFixed(2) + '% today';
+
+  // Holdings list
+  const container = document.getElementById('holdingsList');
+  container.innerHTML = '';
+
+  if (holdings.length === 0) {
+    container.innerHTML = `<div class="text-center py-6 text-zinc-400 text-sm">No positions yet. Add some in the Add/Edit tab.</div>`;
+    return;
+  }
+
+  holdings.forEach(h => {
+    const data = liveData[h.ticker] || { price: h.avgCost };
+    const value = h.shares * (data.price || h.avgCost);
+    const dailyChange = h.shares * (data.change || 0);
+
+    const div = document.createElement('div');
+    div.className = `glass-card rounded-2xl p-4`;
+    div.innerHTML = `
+      <div class="flex justify-between items-start">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-xl">${h.ticker}</span>
+            <span class="text-[10px] px-2 py-0.5 rounded bg-zinc-800">${h.type}</span>
+          </div>
+          <div class="text-xs text-zinc-400">${h.shares} @ $${h.avgCost}</div>
+        </div>
+        <div class="text-right">
+          <div class="font-semibold">$${value.toFixed(2)}</div>
+          <div class="${dailyChange >= 0 ? 'text-emerald-400' : 'text-red-400'} text-xs">
+            ${dailyChange >= 0 ? '+' : ''}$${dailyChange.toFixed(2)}
+          </div>
+        </div>
+      </div>
+    `;
+    container.appendChild(div);
+  });
+
+  document.getElementById('holdingCount').innerText = `${holdings.length} positions`;
+}
+
+function renderManageList() {
+  const container = document.getElementById('manageList');
+  container.innerHTML = '';
+
+  if (holdings.length === 0) {
+    container.innerHTML = `<p class="text-center text-zinc-400 text-sm py-4">Your positions will appear here.</p>`;
+    return;
+  }
+
+  holdings.forEach((h, index) => {
+    const data = liveData[h.ticker] || {};
+    const value = h.shares * (data.price || h.avgCost);
+
+    const div = document.createElement('div');
+    div.className = `glass-card rounded-2xl p-4 flex justify-between items-center`;
+    div.innerHTML = `
+      <div>
+        <div class="font-bold flex items-center gap-2">${h.ticker} 
+          <span class="text-[10px] px-2 py-0.5 rounded bg-zinc-800">${h.type}</span>
+        </div>
+        <div class="text-xs text-zinc-400">${h.shares} shares • $${value.toFixed(2)}</div>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="editHolding(${index})" class="px-3 py-1 text-xs bg-zinc-800 rounded-xl focusable">Edit</button>
+        <button onclick="deleteHolding(${index})" class="px-3 py-1 text-xs bg-red-900/70 text-red-400 rounded-xl focusable">Delete</button>
+      </div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+function renderBreakdown() {
+  const stocks = calculateByType('Stock');
+  const crypto = calculateByType('Crypto');
+  const options = calculateByType('Options');
+
+  // Stocks
+  document.getElementById('stocksValue').innerText = '$' + stocks.value.toFixed(2);
+  document.getElementById('stocksChange').innerText = (stocks.dailyChange >= 0 ? '+' : '') + '$' + stocks.dailyChange.toFixed(2);
+  document.getElementById('stocksChange').className = stocks.dailyChange >= 0 ? 'font-medium text-emerald-400' : 'font-medium text-red-400';
+  document.getElementById('stocksChangePct').innerText = (stocks.changePct >= 0 ? '+' : '') + stocks.changePct.toFixed(2) + '%';
+
+  // Crypto
+  document.getElementById('cryptoValue').innerText = '$' + crypto.value.toFixed(2);
+  document.getElementById('cryptoChange').innerText = (crypto.dailyChange >= 0 ? '+' : '') + '$' + crypto.dailyChange.toFixed(2);
+  document.getElementById('cryptoChange').className = crypto.dailyChange >= 0 ? 'font-medium text-emerald-400' : 'font-medium text-red-400';
+  document.getElementById('cryptoChangePct').innerText = (crypto.changePct >= 0 ? '+' : '') + crypto.changePct.toFixed(2) + '%';
+
+  // Options
+  document.getElementById('optionsValue').innerText = '$' + options.value.toFixed(2);
+  document.getElementById('optionsChange').innerText = (options.dailyChange >= 0 ? '+' : '') + '$' + options.dailyChange.toFixed(2);
+  document.getElementById('optionsChange').className = options.dailyChange >= 0 ? 'font-medium text-emerald-400' : 'font-medium text-red-400';
+  document.getElementById('optionsChangePct').innerText = (options.changePct >= 0 ? '+' : '') + options.changePct.toFixed(2) + '%';
+}
+
+let allocationChartInstance = null;
+
+function renderChart() {
+  const ctx = document.getElementById('allocationChart');
+  if (allocationChartInstance) allocationChartInstance.destroy();
+
+  if (holdings.length === 0) {
+    ctx.style.display = 'none';
+    return;
+  }
+  ctx.style.display = 'block';
+
+  const { totalValue } = calculatePortfolio();
+  const stocks = calculateByType('Stock').value;
+  const crypto = calculateByType('Crypto').value;
+  const options = calculateByType('Options').value;
+
+  allocationChartInstance = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Stocks', 'Crypto', 'Options'],
+      datasets: [{
+        data: [stocks, crypto, options],
+        backgroundColor: ['#eab308', '#22c55e', '#a78bfa'],
+        borderWidth: 0
+      }]
+    },
+    options: {
+      cutout: '65%',
+      plugins: {
+        legend: { position: 'bottom', labels: { color: '#a1a1aa', font: { size: 12 } } }
+      }
+    }
+  });
+}
+
+// ==================== CRUD ====================
+function addHolding() {
+  const type = document.getElementById('newType').value;
+  const ticker = document.getElementById('newTicker').value.trim().toUpperCase();
+  const shares = parseFloat(document.getElementById('newShares').value);
+  const avgCost = parseFloat(document.getElementById('newAvgCost').value);
+
+  if (!ticker || !shares || !avgCost) {
+    alert("Please fill in all fields.");
+    return;
+  }
+
+  holdings.push({ id: Date.now(), type, ticker, shares, avgCost });
+  saveHoldings();
+
+  // Clear form
+  document.getElementById('newTicker').value = '';
+  document.getElementById('newShares').value = '';
+  document.getElementById('newAvgCost').value = '';
+
+  refreshPrices();
+  renderManageList();
+  switchTab(0);
+}
+
+function deleteHolding(index) {
+  if (!confirm(`Delete ${holdings[index].ticker}?`)) return;
+  holdings.splice(index, 1);
+  saveHoldings();
+  refreshPrices();
+  renderManageList();
+}
+
+function editHolding(index) {
+  const h = holdings[index];
+  const newShares = prompt(`Quantity for ${h.ticker}:`, h.shares);
+  const newAvg = prompt(`Avg cost for ${h.ticker}:`, h.avgCost);
+
+  if (newShares !== null) h.shares = parseFloat(newShares);
+  if (newAvg !== null) h.avgCost = parseFloat(newAvg);
+
+  saveHoldings();
+  refreshPrices();
+  renderManageList();
+}
+
+// ==================== TABS ====================
+function switchTab(tabIndex) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById('tab-' + tabIndex).classList.add('active');
+
+  document.querySelectorAll('.tab-btn').forEach((btn, i) => {
+    btn.classList.toggle('tab-active', i === tabIndex);
+  });
+
+  if (tabIndex === 2) renderBreakdown();
+  if (tabIndex === 3) setTimeout(renderChart, 50);
+}
+
+// ==================== INIT ====================
+async function init() {
+  renderOverview();
+  renderManageList();
+  renderBreakdown();
+
+  if (holdings.length > 0) {
+    await refreshPrices();
+  }
+}
+
+init();
+</script>
+</body>
+</html>
